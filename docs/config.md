@@ -200,6 +200,24 @@ See [Other agents](other-agents.md).
 
 See [Agent replies](agent-replies.md).
 
+## `[hooks]`
+
+A comment box — the document's and the code review's — can run an argv command when it opens
+and when it closes, useful on macOS for an input-method switch: a comment is typed in Chinese
+and the next `Esc` returns the keyboard to ABC:
+
+```toml
+[hooks]
+comment_input_enter = ["im-select", "com.apple.inputmethod.SCIM.ITABC"]
+comment_input_exit = ["im-select", "com.apple.keylayout.ABC"]
+```
+
+A command runs directly, without a shell, so no quoting is involved; it inherits no standard
+streams and its output never reaches the screen. It runs synchronously, so it should return
+in milliseconds. `comment_input_exit` runs after `Enter` saved the note as well as after
+`Esc` dropped it, and a command that fails is reported in the footer without ending the
+review. Both lists default to empty.
+
 ## `[keys]`
 
 See [Keys](keys.md).
