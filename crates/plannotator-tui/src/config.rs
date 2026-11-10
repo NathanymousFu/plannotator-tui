@@ -31,6 +31,18 @@ pub(crate) struct Config {
     pub(crate) review: review::ReviewConfig,
     pub(crate) keys: Keymap,
     pub(crate) colors: Colors,
+    pub(crate) hooks: HooksConfig,
+}
+
+/// Optional argv commands run when the comment box opens and closes. A command runs directly,
+/// without a shell, so no quoting is involved; an empty list runs nothing.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub(crate) struct HooksConfig {
+    /// Run when the box opens, before the first keystroke reaches it.
+    pub(crate) comment_input_enter: Vec<String>,
+    /// Run when it closes, once `Enter` has saved the note or `Esc` has dropped it.
+    pub(crate) comment_input_exit: Vec<String>,
 }
 
 /// The reading column a document gets unless `[ui] doc_width` says otherwise: eighty columns,
@@ -352,6 +364,18 @@ mod tests {
         assert_eq!(config.deliver.command.as_deref(), Some("tmux-send %1"));
         let shown = config.to_toml().expect("toml");
         assert!(shown.contains("[deliver]\ncommand = \"tmux-send %1\""), "{shown}");
+    }
+
+    #[test]
+    fn comment_input_hooks_are_argv_commands() {
+        let config = Config::parse(
+            "[hooks]\ncomment_input_enter = [\"im-select\", \"com.apple.inputmethod.SCIM.ITABC\"]\n\
+             comment_input_exit = [\"im-select\", \"com.apple.keylayout.ABC\"]\n",
+        )
+        .expect("parses");
+        assert_eq!(config.hooks.comment_input_enter, ["im-select", "com.apple.inputmethod.SCIM.ITABC"]);
+        assert_eq!(config.hooks.comment_input_exit, ["im-select", "com.apple.keylayout.ABC"]);
+        assert!(Config::default().hooks.comment_input_enter.is_empty());
     }
 
     #[cfg(windows)]
