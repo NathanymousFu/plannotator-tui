@@ -16,6 +16,7 @@ use super::source::{GitSource, Listing, PAGE, Source};
 use super::{Outcome, Picker};
 use crate::config::review::ReviewConfig;
 use crate::delivery::{Delivery, Discard};
+use crate::hooks::InputHook;
 use crate::keys::Keymap;
 use crate::notes_rail::RailStart;
 use crate::program_status::Status;
@@ -244,6 +245,19 @@ impl Shown {
     /// so the terminal hears nothing (decision 19).
     pub(crate) fn program_status(&self) -> Option<Status> {
         self.screen.as_ref().map(Screen::program_status)
+    }
+
+    /// The comment-box transitions in the review shown, for the loop to run their `[hooks]`
+    /// command; the picker has no box.
+    pub(crate) fn take_input_hooks(&mut self) -> Vec<InputHook> {
+        self.screen.as_mut().map_or_else(Vec::new, Screen::take_input_hooks)
+    }
+
+    /// Say `status` in the review's footer, as a `[hooks]` command's failure does.
+    pub(crate) fn set_status(&mut self, status: String) {
+        if let Some(screen) = &mut self.screen {
+            screen.set_status(status);
+        }
     }
 
     /// Stop the review's workers; see [`Screen::close`].

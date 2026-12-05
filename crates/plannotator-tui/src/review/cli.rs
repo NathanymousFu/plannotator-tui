@@ -18,6 +18,7 @@ use plannotator_tui_review::{PrSpec, Repo, Request};
 use ratatui::crossterm::event::{self, Event};
 
 use super::pick::shown::{Opener, Shown, Start};
+use crate::config::HooksConfig;
 use crate::program_resume;
 use crate::program_status::{Reporter, Status};
 
@@ -158,7 +159,7 @@ pub(super) fn open(args: ReviewArgs, resume: Option<&program_resume::Command>) -
         };
         let mut shown = Shown::start(start, opener)?;
         let events = read_events(wake)?;
-        let result = event_loop(terminal, &mut shown, &ready, &events, resume);
+        let result = event_loop(terminal, &mut shown, &ready, &events, resume, &session.config.hooks);
         // Join the viewer's workers either way, and report their failure only when the
         // loop itself did not fail first.
         let closed = shown.close();
@@ -219,12 +220,13 @@ fn event_loop(
     ready: &Receiver<()>,
     events: &Receiver<Event>,
     command: Option<&program_resume::Command>,
+    hooks: &HooksConfig,
 ) -> Result<()> {
     let mut status = Reporter::default();
     // The command is the launch command, so it never changes; it goes out before the first frame.
     let mut resume = program_resume::Reporter::from_env();
     let _ = resume.report(command);
-    let result = run_events(terminal, screen, ready, events, &mut status);
+    let result = run_events(terminal, screen, ready, events, hooks, &mut status);
     match &result {
         Err(err) => status.report(Status::Error(format!("{err}"))),
         // Only the person quitting clears: a hang-up or a signal exits elsewhere, and a
@@ -239,6 +241,7 @@ fn run_events(
     screen: &mut Shown,
     ready: &Receiver<()>,
     events: &Receiver<Event>,
+    hooks: &HooksConfig,
     status: &mut Reporter,
 ) -> Result<()> {
     let mut dirty = true;
@@ -273,6 +276,15 @@ fn run_events(
                 Err(mpsc::TryRecvError::Empty) => break,
                 Err(mpsc::TryRecvError::Disconnected) => anyhow::bail!("the terminal stopped sending input"),
             }
+        }
+        // Between events, never inside one: by now the comment box is fully open or closed.
+        // A failure is reported in the footer rather than ending the review: a missing
+        // input-method helper must not cost the person their notes.
+        for hook in screen.take_input_hooks() {
+            if let Err(err) = crate::hooks::run(hook, hooks) {
+                screen.set_status(format!("{err:#}"));
+            }
+            dirty = true;
         }
         if handled {
             dirty = true;

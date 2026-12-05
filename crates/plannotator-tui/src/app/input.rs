@@ -10,7 +10,7 @@ use super::drag::MouseDrag;
 use super::menu::ReviewAction;
 use super::selection::Selection;
 use super::send::SendState;
-use super::{App, Focus, GUTTER, InputHook, Mode, Pending, TOOLBAR};
+use super::{App, Focus, GUTTER, Mode, Pending, TOOLBAR};
 use crate::delivery::Delivery as _;
 use crate::gate::Gate;
 use crate::keys::{self, Action};
@@ -89,11 +89,7 @@ impl App {
             }
             _ => Ok(()),
         };
-        match (was_comment_input, Self::comment_input_open(&self.mode)) {
-            (false, true) => self.input_hooks.push(InputHook::CommentEntered),
-            (true, false) => self.input_hooks.push(InputHook::CommentExited),
-            _ => {}
-        }
+        self.input_hooks.observe(was_comment_input, Self::comment_input_open(&self.mode));
         result
     }
 
