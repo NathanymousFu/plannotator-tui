@@ -4,7 +4,8 @@ use plannotator_tui_schema::Kind;
 use ratatui::crossterm::event::{Event, KeyCode, KeyEvent};
 
 use crate::app::review_test_support::{click, draw, file_app, folder_app, press, reopen};
-use crate::app::{Focus, InputHook, Mode};
+use crate::app::{Focus, Mode};
+use crate::hooks::InputHook;
 use crate::store::Location;
 
 #[test]

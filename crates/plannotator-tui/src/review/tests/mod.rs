@@ -19,6 +19,7 @@ mod file_list_mouse;
 mod file_moves;
 #[cfg(unix)]
 mod first_look;
+mod hooks;
 mod hunk_jump;
 mod inline_engine;
 mod inline_fixes;

@@ -76,6 +76,7 @@ use ratatui::layout::Rect;
 use ratatui::style::Style;
 
 use crate::delivery::Delivery;
+use crate::hooks::{InputHook, InputHooks};
 use crate::keys::Keymap;
 use crate::notes_rail::{NotesRail, RailStart};
 use crate::theme::palette;
@@ -204,6 +205,9 @@ pub(crate) struct Screen {
     /// `[ui] copy_on_select`: whether a mouse selection is copied on release.
     on_release: mouse::OnRelease,
     mode: Mode,
+    /// Comment-box transitions the event loop has not run a `[hooks]` command for yet,
+    /// oldest first.
+    input_hooks: InputHooks,
     focus: Focus,
     /// The selected note, by its position in the rail's order.
     rail_cursor: usize,
@@ -325,6 +329,7 @@ impl Screen {
             clipboard: false,
             on_release: mouse::OnRelease::Copy,
             mode: Mode::Browse,
+            input_hooks: InputHooks::default(),
             focus: Focus::Diff,
             rail_cursor: 0,
             rail_scroll: 0,
@@ -376,6 +381,17 @@ impl Screen {
             Some(status) => format!("{notice} \u{b7} {status}"),
             None => notice,
         });
+    }
+
+    /// The comment-box transitions handled since the last call, oldest first. The event loop
+    /// drains them between events so two in one burst both run their hook.
+    pub(crate) fn take_input_hooks(&mut self) -> Vec<InputHook> {
+        self.input_hooks.take()
+    }
+
+    /// Say `status` in the footer in place of what it says: a `[hooks]` command that failed.
+    pub(crate) fn set_status(&mut self, status: String) {
+        self.status = Some(status);
     }
 
     pub(crate) fn set_keys(&mut self, keys: Keymap, shift_enter: bool) {

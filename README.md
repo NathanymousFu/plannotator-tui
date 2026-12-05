@@ -877,9 +877,9 @@ An explicit `--placement` or `PLANNOTATOR_TUI_PLACEMENT` still takes precedence.
 
 ### Hooks
 
-The document's comment box can run an argv command when it opens and when it closes — useful
-on macOS for an input-method switch, so a comment is typed in Chinese and the next `Esc`
-returns the keyboard to ABC:
+A comment box — the document's and the code review's — can run an argv command when it opens
+and when it closes, useful on macOS for an input-method switch: a comment is typed in Chinese
+and the next `Esc` returns the keyboard to ABC:
 
 ```toml
 [hooks]

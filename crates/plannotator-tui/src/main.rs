@@ -19,6 +19,7 @@ mod hangup;
 mod hc;
 mod herdr;
 mod highlight;
+mod hooks;
 mod keys;
 mod last;
 mod layout;

@@ -18,6 +18,7 @@ use plannotator_tui_review::{PrSpec, Repo, Request};
 use ratatui::crossterm::event::{self, Event};
 
 use super::pick::shown::{Opener, Shown, Start};
+use crate::config::HooksConfig;
 use crate::program_status::{Reporter, Status};
 
 /// The longest the loop sleeps without work.
@@ -155,7 +156,7 @@ pub(super) fn open(args: ReviewArgs) -> Result<()> {
         };
         let mut shown = Shown::start(start, opener)?;
         let events = read_events(wake)?;
-        let result = event_loop(terminal, &mut shown, &ready, &events);
+        let result = event_loop(terminal, &mut shown, &ready, &events, &session.config.hooks);
         // Join the viewer's workers either way, and report their failure only when the
         // loop itself did not fail first.
         let closed = shown.close();
@@ -215,9 +216,10 @@ fn event_loop(
     screen: &mut Shown,
     ready: &Receiver<()>,
     events: &Receiver<Event>,
+    hooks: &HooksConfig,
 ) -> Result<()> {
     let mut status = Reporter::default();
-    let result = run_events(terminal, screen, ready, events, &mut status);
+    let result = run_events(terminal, screen, ready, events, hooks, &mut status);
     if let Err(err) = &result {
         status.report(Status::Error(format!("{err}")));
     }
@@ -229,6 +231,7 @@ fn run_events(
     screen: &mut Shown,
     ready: &Receiver<()>,
     events: &Receiver<Event>,
+    hooks: &HooksConfig,
     status: &mut Reporter,
 ) -> Result<()> {
     let mut dirty = true;
@@ -263,6 +266,15 @@ fn run_events(
                 Err(mpsc::TryRecvError::Empty) => break,
                 Err(mpsc::TryRecvError::Disconnected) => anyhow::bail!("the terminal stopped sending input"),
             }
+        }
+        // Between events, never inside one: by now the comment box is fully open or closed.
+        // A failure is reported in the footer rather than ending the review: a missing
+        // input-method helper must not cost the person their notes.
+        for hook in screen.take_input_hooks() {
+            if let Err(err) = crate::hooks::run(hook, hooks) {
+                screen.set_status(format!("{err:#}"));
+            }
+            dirty = true;
         }
         if handled {
             dirty = true;

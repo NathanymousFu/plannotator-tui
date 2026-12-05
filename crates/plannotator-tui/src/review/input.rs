@@ -77,6 +77,7 @@ impl Screen {
         if !self.changes_whitespace_only(&event) {
             self.take_whitespace()?;
         }
+        let was_comment_box = self.comment_box_open();
         match event {
             Event::Key(key) if key.kind != KeyEventKind::Release => self.key(key)?,
             Event::Paste(text) if matches!(self.mode, Mode::Compose(_)) => self.compose.insert_text(&text),
@@ -96,6 +97,8 @@ impl Screen {
             }
             _ => {}
         }
+        // The box opening or closing, for the event loop to run its `[hooks]` command.
+        self.input_hooks.observe(was_comment_box, self.comment_box_open());
         if let Some(notice) = self.active_diff_mut().and_then(Diff::take_notice) {
             self.status = Some(notice.into());
         }
@@ -113,6 +116,12 @@ impl Screen {
         self.track_current();
         self.remember_settings();
         Ok(())
+    }
+
+    /// Whether the mode owns the keyboard for typing a note: the comment box, on lines, a
+    /// file, the whole change, or an existing note.
+    fn comment_box_open(&self) -> bool {
+        matches!(self.mode, Mode::Compose(_))
     }
 
     /// Drop a drag in progress, of lines or of a pane's edge, without applying it.

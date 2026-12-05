@@ -17,8 +17,9 @@ use ratatui::crossterm::event::{
 use ratatui::style::Color;
 
 use super::send::SendState;
-use super::{App, InputHook, Mode};
+use super::{App, Mode};
 use crate::delivery::{Delivery, Discard, HerdrAgent};
+use crate::hooks::InputHook;
 
 /// A fresh, empty data directory for one test. `App::open` resolves the real one, and a
 /// successful send archives into it, so every app under test is pointed here instead:
